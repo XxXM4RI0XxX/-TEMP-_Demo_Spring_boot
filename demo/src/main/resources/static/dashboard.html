@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="/css/estilo.css">
+</head>
+<body onload="inicializarDashboard();">
+
+<h1>Bienvenido, <span id="usuarioActual"></span></h1>
+
+<!-- ===== Mini menú ===== -->
+<nav>
+    <button id="menu-usuarios" onclick="mostrarSeccion('usuarios')">Usuarios</button>
+    <button id="menu-registro" onclick="mostrarSeccion('registro')">Registrar Usuario</button>
+    <button id="menu-upload" onclick="mostrarSeccion('upload')">Subir Archivo</button>
+    <button id="menu-descargas" onclick="mostrarSeccion('descargas')">Descargar Archivos</button>
+    <button onclick="logout()">Logout</button>
+</nav>
+
+<hr>
+
+<!-- ===== Sección Usuarios ===== -->
+<div id="usuariosSection">
+    <h2>Usuarios</h2>
+    <table id="tablaUsuarios">
+        <!-- Se llenará dinámicamente desde JS -->
+    </table>
+</div>
+
+<!-- ===== Sección Registro (solo ADMIN) ===== -->
+<div id="registroSection" style="display:none;">
+    <h2>Registrar Usuario</h2>
+    <form id="registroForm" onsubmit="registrarUsuario(); return false;">
+        <input type="text" id="username" placeholder="Usuario" required>
+        <input type="password" id="password" placeholder="Contraseña" required>
+        <select id="rol">
+            <option value="ROLE_USER">USER</option>
+            <option value="ROLE_ADMIN">ADMIN</option>
+        </select>
+        <button type="submit">Registrar</button>
+    </form>
+    <p id="mensaje"></p>
+</div>
+
+<!-- ===== Sección Subir Archivos (solo ADMIN) ===== -->
+<div id="uploadSection" style="display:none;">
+    <h2>Subir Archivo</h2>
+    <input type="file" id="archivo">
+    <button onclick="subirArchivo()">Subir</button>
+</div>
+
+<!-- ===== Sección Descargar Archivos (ADMIN y USER) ===== -->
+<div id="descargaSection" style="display:none;">
+    <h2>Archivos Disponibles</h2>
+    <ul id="listaArchivos">
+        <!-- Se llenará dinámicamente -->
+    </ul>
+</div>
+
+<script src="app.js"></script>
+<script>
+    function inicializarDashboard() {
+        const usuario = sessionStorage.getItem("user") || "Invitado";
+        const rol = sessionStorage.getItem("rol") || "ROLE_USER";
+
+        document.getElementById("usuarioActual").innerText = usuario;
+
+        // Ocultar botones de ADMIN si el usuario no es admin
+        if (rol !== "ROLE_ADMIN") {
+            document.getElementById("menu-registro").style.display = "none";
+            document.getElementById("menu-upload").style.display = "none";
+        }
+
+        // Inicialmente mostrar la sección de usuarios
+        mostrarSeccion('usuarios');
+        cargarUsuarios();
+    }
+
+    function mostrarSeccion(seccion) {
+        const rol = sessionStorage.getItem("rol");
+
+        // Bloquear acceso a secciones de ADMIN
+        if ((seccion === 'registro' || seccion === 'upload') && rol !== 'ROLE_ADMIN') {
+            alert("No tienes permiso para acceder a esta sección");
+            return;
+        }
+
+        const secciones = {
+            'usuarios': 'usuariosSection',
+            'registro': 'registroSection',
+            'upload': 'uploadSection',
+            'descargas': 'descargaSection'
+        };
+
+        Object.values(secciones).forEach(id => {
+            const elem = document.getElementById(id);
+            if (elem) elem.style.display = 'none';
+        });
+
+        const seccionMostrar = document.getElementById(secciones[seccion]);
+        if (seccionMostrar) seccionMostrar.style.display = 'block';
+
+        if (seccion === 'descargas') cargarArchivos();
+        if (seccion === 'usuarios') cargarUsuarios();
+    }
+</script>
+</body>
+</html>

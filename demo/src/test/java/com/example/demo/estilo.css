@@ -1,0 +1,23 @@
+
+.menu {
+    background-color: #1E90FF;
+    padding: 10px 20px;
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    border-radius: 5px;
+    margin-bottom: 20px;
+}
+
+.menu a {
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+    padding: 6px 12px;
+    border-radius: 4px;
+    transition: background-color 0.2s;
+}
+
+.menu a:hover {
+    background-color: #104E8B;
+}

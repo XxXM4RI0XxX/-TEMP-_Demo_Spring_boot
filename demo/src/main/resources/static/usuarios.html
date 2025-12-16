@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Usuarios</title>
+        <link rel="stylesheet" href="/css/estilo.css">
+</head>
+<body>
+    
+<nav>
+    <button onclick="irA('usuarios.html')">Usuarios</button>
+    <button id="menu-registro" onclick="irA('registro.html')">Registrar Usuario</button>
+    <button id="menu-upload" onclick="irA('upload.html')">Subir Archivo</button>
+    <button onclick="irA('descargas.html')">Descargar Archivos</button>
+    <button onclick="logout()">Logout</button>
+</nav>
+<h2>Lista de Usuarios</h2>
+
+<button onclick="cargarUsuarios()">Cargar Usuarios</button>
+
+<br><br>
+
+<table border="1">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Usuario</th>
+            <th>Rol</th>
+        </tr>
+    </thead>
+    <tbody id="tablaUsuarios">
+    </tbody>
+</table>
+
+<p id="mensaje"></p>
+
+<script src="app.js"></script>
+</body>
+</html>
+

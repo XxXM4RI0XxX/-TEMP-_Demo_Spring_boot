@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Subir Archivo</title>
+   <link rel="stylesheet" href="/css/estilo.css">
+</head>
+
+<body>
+<nav>
+    <button onclick="irA('usuarios.html')">Usuarios</button>
+    <button id="menu-registro" onclick="irA('registro.html')">Registrar Usuario</button>
+    <button id="menu-upload" onclick="irA('upload.html')">Subir Archivo</button>
+    <button onclick="irA('descargas.html')">Descargar Archivos</button>
+    <button onclick="logout()">Logout</button>
+</nav>
+
+    <h1>Subir archivo</h1>
+
+    <input type="file" id="archivo">
+    <button onclick="subirArchivo()">Subir</button>
+    <script src="app.js"></script>
+
+</body>
+</html>

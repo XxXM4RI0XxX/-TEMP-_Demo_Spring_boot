@@ -1,0 +1,8 @@
+POST http://localhost:5430/api/usuarios
+Content-Type: application/json
+
+{
+  "username": "Admin",
+  "password": "admin",
+  "rol": "ROLE_ADMIN"
+}
