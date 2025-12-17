@@ -13,28 +13,23 @@ function login() {
     const auth = "Basic " + btoa(username + ":" + password);
 
     fetch("/api/usuarios", {
-        method: "GET",
         headers: { "Authorization": auth }
     })
-        .then(async (res) => {
-            if (!res.ok) {
-                const body = await res.text().catch(() => "");
-                throw new Error(`HTTP ${res.status} ${res.statusText} | ${body}`);
-            }
-            return res.json();
-        })
+    .then(res => {
+        if (!res.ok) throw new Error("Credenciales incorrectas");
+        return res.json();
+    })
     .then(data => {
-        const usuarioActual = data.find(u => u.username === username);
-        if (!usuarioActual) throw new Error("Usuario no encontrado en la respuesta");
+        const usuario = data.find(u => u.username === username);
+        if (!usuario) throw new Error("Usuario no encontrado");
+
         sessionStorage.setItem("auth", auth);
         sessionStorage.setItem("user", username);
-        sessionStorage.setItem("rol", usuarioActual.rol);
+        sessionStorage.setItem("rol", usuario.rol);
+
         window.location.href = "dashboard.html";
     })
-    .catch(err => {
-        alert(err.message);
-        console.error(err);
-    });
+    .catch(err => alert(err.message));
 }
 
 // =======================
@@ -46,145 +41,185 @@ function logout() {
 }
 
 // =======================
-// REGISTRO (ADMIN)
+// INICIALIZAR DASHBOARD
 // =======================
-document.getElementById("registroForm")?.addEventListener("submit", function(e) {
+function inicializarDashboard() {
+    const user = sessionStorage.getItem("user");
+    const rol = sessionStorage.getItem("rol");
+
+    if (!user || !rol) {
+        window.location.href = "login.html";
+        return;
+    }
+
+    document.getElementById("usuarioActual").innerText = user;
+
+    if (rol !== "ROLE_ADMIN") {
+        document.getElementById("menu-registro").style.display = "none";
+        document.getElementById("menu-upload").style.display = "none";
+        document.getElementById("accionesHeader").style.display = "none";
+    }
+
+    mostrarSeccion("usuarios");
+    cargarUsuarios();
+}
+
+// =======================
+// MOSTRAR SECCIONES
+// =======================
+function mostrarSeccion(seccion) {
+    const secciones = {
+        usuarios: "usuariosSection",
+        registro: "registroSection",
+        upload: "uploadSection",
+        descargas: "descargaSection"
+    };
+
+    Object.values(secciones).forEach(id => {
+        document.getElementById(id).style.display = "none";
+    });
+
+    document.getElementById(secciones[seccion]).style.display = "block";
+
+    if (seccion === "usuarios") cargarUsuarios();
+    if (seccion === "descargas") cargarArchivos();
+}
+
+// =======================
+// REGISTRAR USUARIO (ADMIN)
+// =======================
+document.getElementById("registroForm")?.addEventListener("submit", e => {
     e.preventDefault();
 
     const usuario = {
-        username: document.getElementById("username").value,
-        password: document.getElementById("password").value,
-        rol: document.getElementById("rol").value
+        username: username.value,
+        password: password.value,
+        rol: rol.value
     };
-
-    const auth = sessionStorage.getItem("auth");
 
     fetch("/api/usuarios", {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
-            "Authorization": auth 
+            "Authorization": sessionStorage.getItem("auth")
         },
         body: JSON.stringify(usuario)
     })
-    .then(res => {
-        if (!res.ok) return res.json().then(err => { throw new Error(err || "Error al registrar"); });
-        return res.json();
-    })
-    .then(data => {
-        document.getElementById("mensaje").innerText = "Usuario registrado correctamente";
+    .then(res => res.json())
+    .then(() => {
+        mensaje.innerText = "Usuario registrado correctamente";
         cargarUsuarios();
     })
-    .catch(err => {
-        document.getElementById("mensaje").innerText = err.message;
-        console.error(err);
-    });
+    .catch(() => mensaje.innerText = "Error al registrar");
 });
 
 // =======================
 // CARGAR USUARIOS
 // =======================
 function cargarUsuarios() {
-    const auth = sessionStorage.getItem("auth");
     fetch("/api/usuarios", {
-        method: "GET",
-        headers: { "Authorization": auth }
+        headers: { "Authorization": sessionStorage.getItem("auth") }
     })
-        .then(async res => {
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            return res.json();
-        })
+    .then(res => res.json())
     .then(data => {
-        const tabla = document.getElementById("tablaUsuarios");
-        tabla.innerHTML = "<tr><th>ID</th><th>Usuario</th><th>Rol</th></tr>";
+        const tbody = document.querySelector("#tablaUsuarios tbody");
+        tbody.innerHTML = "";
+
+        const rolActual = sessionStorage.getItem("rol");
+
         data.forEach(u => {
-            tabla.innerHTML += `<tr>
-                <td>${u.id}</td>
-                <td>${u.username}</td>
-                <td>${u.rol}</td>
-            </tr>`;
+            let acciones = "";
+
+            if (rolActual === "ROLE_ADMIN") {
+                acciones = `
+                    <button onclick="editarUsuario(${u.id}, '${u.username}', '${u.rol}')">Editar</button>
+                    <button onclick="eliminarUsuario(${u.id})">Eliminar</button>
+                `;
+            }
+
+            tbody.innerHTML += `
+                <tr>
+                    <td>${u.id}</td>
+                    <td>${u.username}</td>
+                    <td>${u.rol}</td>
+                    <td>${acciones}</td>
+                </tr>
+            `;
         });
-    })
-    .catch(err => console.error(err));
+    });
 }
 
 // =======================
-// SUBIR ARCHIVO (ADMIN)
+// EDITAR USUARIO
+// =======================
+function editarUsuario(id, username, rol) {
+    const nuevoUsername = prompt("Nuevo username:", username);
+    const nuevoRol = prompt("Nuevo rol:", rol);
+
+    if (!nuevoUsername || !nuevoRol) return;
+
+    fetch(`/api/usuarios/${id}`, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": sessionStorage.getItem("auth")
+        },
+        body: JSON.stringify({ username: nuevoUsername, rol: nuevoRol })
+    })
+    .then(() => cargarUsuarios());
+}
+
+// =======================
+// ELIMINAR USUARIO
+// =======================
+function eliminarUsuario(id) {
+    if (!confirm("¿Eliminar usuario?")) return;
+
+    fetch(`/api/usuarios/${id}`, {
+        method: "DELETE",
+        headers: { "Authorization": sessionStorage.getItem("auth") }
+    })
+    .then(() => cargarUsuarios());
+}
+
+// =======================
+// SUBIR ARCHIVO
 // =======================
 function subirArchivo() {
-    const archivoInput = document.getElementById("archivo");
-    const file = archivoInput.files[0];
-
-    if (!file) {
-        alert("Selecciona un archivo");
-        return;
-    }
+    const file = archivo.files[0];
+    if (!file) return alert("Selecciona un archivo");
 
     const formData = new FormData();
     formData.append("file", file);
 
-    const auth = sessionStorage.getItem("auth");
-
     fetch("/api/files/upload", {
         method: "POST",
-        headers: { "Authorization": auth },
+        headers: { "Authorization": sessionStorage.getItem("auth") },
         body: formData
     })
     .then(res => res.text())
-    .then(msg => {
-        alert(msg);
-        archivoInput.value = "";
-    })
-    .catch(err => {
-        console.error(err);
-        alert("Error al subir archivo");
-    });
+    .then(alert);
 }
 
 // =======================
-// DESCARGA DE ARCHIVOS
+// ARCHIVOS
 // =======================
 function cargarArchivos() {
-    const lista = document.getElementById("listaArchivos");
-    lista.innerHTML = "";
-
-    const auth = sessionStorage.getItem("auth");
-
-    fetch("/api/files", { headers: { "Authorization": auth } })
-        .then(res => res.json())
-        .then(data => {
-            data.forEach(f => {
-                lista.innerHTML += `<li>${f} <button onclick="descargarArchivo('${f}')">Descargar</button></li>`;
-            });
-        })
-        .catch(err => {
-            console.error(err);
-            lista.innerHTML = "<li>Error al cargar archivos</li>";
+    fetch("/api/files", {
+        headers: { "Authorization": sessionStorage.getItem("auth") }
+    })
+    .then(res => res.json())
+    .then(data => {
+        listaArchivos.innerHTML = "";
+        data.forEach(f => {
+            listaArchivos.innerHTML += `
+                <li>${f}
+                    <button onclick="descargarArchivo('${f}')">Descargar</button>
+                </li>`;
         });
-}
-
-function descargarArchivo(nombreArchivo) {
-    const auth = sessionStorage.getItem("auth");
-    window.open(`/api/files/download/${nombreArchivo}`, "_blank");
-}
-// =======================
-// Mostrar/Ocultar secciones según el menú
-// =======================
-function mostrarSeccion(seccion) {
-    const secciones = {
-        'registro': 'registroSection',
-        'upload': 'uploadSection',
-        'descargas': 'descargaSection',
-        'usuarios': 'usuariosSection'
-    };
-
-    Object.values(secciones).forEach(id => {
-        const elem = document.getElementById(id);
-        if (elem) elem.style.display = 'none';
     });
+}
 
-    const seccionMostrar = document.getElementById(secciones[seccion]);
-    if (seccionMostrar) seccionMostrar.style.display = 'block';
-
-    if (seccion === 'descargas') cargarArchivos();
+function descargarArchivo(nombre) {
+    window.open(`/api/files/download/${nombre}`, "_blank");
 }

@@ -76,6 +76,10 @@ public class UsuarioService {
     public boolean existeUsuario(String username) {
         return repository.existsByUsername(username);
     }
+
+    public void eliminarTodos() {
+        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+    }
 }
 
 
