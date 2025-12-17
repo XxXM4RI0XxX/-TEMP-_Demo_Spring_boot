@@ -27,9 +27,9 @@ public class UsuarioController {
                 return ResponseEntity.badRequest().body("Username y password son obligatorios");
             }
 
-            if (usuario.getRol() == null || usuario.getRol().isEmpty()) {
-                usuario.setRol("ROLE_USER"); // rol por defecto
-            }
+//            if (usuario.getRol() == null || usuario.getRol().isEmpty()) {
+//                usuario.setRol("ROLE_USER");
+//            }
 
             Usuario usuarioGuardado = service.guardar(usuario);
             return ResponseEntity.ok(usuarioGuardado);
@@ -64,6 +64,14 @@ public class UsuarioController {
     // =======================
     // ELIMINAR USUARIO (ADMIN)
     // =======================
+    
+    @DeleteMapping("/all")
+public ResponseEntity<?> eliminarTodos() {
+    service.eliminarTodos();
+    return ResponseEntity.ok("Todos los usuarios eliminados");
+}
+   
+  
     @DeleteMapping("/{id}")
     public ResponseEntity<?> eliminar(@PathVariable Long id) {
         try {

@@ -19,9 +19,30 @@ public class SecurityConfig {
         http
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
-                    .requestMatchers("/api/usuarios").permitAll()
-    .anyRequest().authenticated()
-)
+
+                // =======================
+                // RECURSOS PÚBLICOS
+                // =======================
+                .requestMatchers(
+                        "/",
+                        "/login.html",
+                        "/dashboard.html",
+                        "/css/**",
+                        "/js/**",
+                        "/app.js"
+                ).permitAll()
+
+                // =======================
+                // API PROTEGIDA
+                // =======================
+                .requestMatchers("/api/usuarios").hasAnyRole("ADMIN", "USER")
+                .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
+                .requestMatchers("/api/files/upload").hasRole("ADMIN")
+                .requestMatchers("/api/files/**").hasAnyRole("ADMIN", "USER")
+
+                // TODO LO DEMÁS
+                .anyRequest().authenticated()
+            )
             .httpBasic(Customizer.withDefaults());
 
         return http.build();
@@ -31,13 +52,13 @@ public class SecurityConfig {
     public UserDetailsService userDetailsService(UsuarioRepository repo) {
         return username -> {
             Usuario u = repo.findByUsername(username)
-                .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado"));
+                    .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado"));
 
             return User.builder()
-                .username(u.getUsername())
-                .password(u.getPassword())
-                .roles(u.getRol().replace("ROLE_", "").trim())
-                .build();
+                    .username(u.getUsername())
+                    .password(u.getPassword())
+                    .roles(u.getRol().replace("ROLE_", "").trim())
+                    .build();
         };
     }
 
